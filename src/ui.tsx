@@ -28,8 +28,22 @@ export function Badge({ kind, children }: { kind: 'ok' | 'warn' | 'bad' | 'muted
   return <span className={`badge ${kind}`}>{children}</span>
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** Month + year picker with previous/next arrows. Years run from 2024 to two years ahead of today (and always include the chosen year). */
 export function MonthPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  return <input type="month" className="month" value={value.slice(0, 7)} onChange={e => e.target.value && onChange(e.target.value + '-01')} />
+  const y = Number(value.slice(0, 4)), m = Number(value.slice(5, 7))
+  const set = (yy: number, mm: number) => onChange(`${yy}-${String(mm).padStart(2, '0')}-01`)
+  const step = (d: number) => { const t = y * 12 + (m - 1) + d; set(Math.floor(t / 12), t % 12 + 1) }
+  const last = Math.max(new Date().getFullYear() + 2, y)
+  const years = Array.from({ length: last - Math.min(2024, y) + 1 }, (_, i) => Math.min(2024, y) + i)
+  return (
+    <div className="monthpick">
+      <button type="button" className="mp-arrow" onClick={() => step(-1)} aria-label="Previous month">‹</button>
+      <select value={m} onChange={e => set(y, Number(e.target.value))} aria-label="Month">{MONTHS.map((n, i) => <option key={n} value={i + 1}>{n}</option>)}</select>
+      <select value={y} onChange={e => set(Number(e.target.value), m)} aria-label="Year">{years.map(n => <option key={n} value={n}>{n}</option>)}</select>
+      <button type="button" className="mp-arrow" onClick={() => step(1)} aria-label="Next month">›</button>
+    </div>
+  )
 }
 
 /** wraps an async save: shows errors, disables while busy */
